@@ -52,6 +52,7 @@ public class Module : IModule, IHasConfiguration
         if (options.Enabled)
         {
             var authBuilder = new AuthenticationBuilder(serviceCollection);
+            var localSignOutScheme = $"{options.AuthenticationType}.LocalSignOut";
 
             authBuilder.AddOpenIdConnect(options.AuthenticationType, options.AuthenticationCaption,
                 openIdConnectOptions =>
@@ -80,7 +81,14 @@ public class Module : IModule, IHasConfiguration
                     };
 
                     openIdConnectOptions.Events.OnRedirectToIdentityProviderForSignOut = context =>
-                        OnRedirectToIdentityProviderForSignOut(context, options.SignOutFromProvider, options.EndSessionEndpoint);
+                        OnRedirectToIdentityProviderForSignOut(context, options.EndSessionEndpoint);
+
+                    if (!options.SignOutFromProvider)
+                    {
+                        // OpenIdConnectHandler requests the provider's metadata before it raises the sign-out event,
+                        // so sign-out would fail when the provider is unavailable.
+                        openIdConnectOptions.ForwardSignOut ??= localSignOutScheme;
+                    }
 
                     openIdConnectOptions.Events.OnAccessDenied = context =>
                     {
@@ -96,6 +104,9 @@ public class Module : IModule, IHasConfiguration
                     };
                 });
 
+            authBuilder.AddScheme<LocalSignOutOptions, LocalSignOutHandler>(localSignOutScheme,
+                localSignOutOptions => localSignOutOptions.SignedOutRedirectUri = oidcSection.GetValue(nameof(OpenIdConnectOptions.SignedOutRedirectUri), "/"));
+
             serviceCollection.AddSingleton(new ExternalSignInProviderConfiguration
             {
                 AuthenticationType = options.AuthenticationType,
@@ -105,17 +116,9 @@ public class Module : IModule, IHasConfiguration
         }
     }
 
-    private static Task OnRedirectToIdentityProviderForSignOut(RedirectContext context, bool signOutFromProvider, string endSessionEndpoint)
+    private static Task OnRedirectToIdentityProviderForSignOut(RedirectContext context, string endSessionEndpoint)
     {
-        if (!signOutFromProvider)
-        {
-            // The platform has already removed its own cookies (SignInManager.SignOutAsync),
-            // so just go back to the application instead of calling the provider.
-            var redirectUri = context.Properties?.RedirectUri;
-            context.Response.Redirect(string.IsNullOrEmpty(redirectUri) ? "/" : redirectUri);
-            context.HandleResponse();
-        }
-        else if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress) && !string.IsNullOrEmpty(endSessionEndpoint))
+        if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress) && !string.IsNullOrEmpty(endSessionEndpoint))
         {
             context.ProtocolMessage.IssuerAddress = endSessionEndpoint;
         }

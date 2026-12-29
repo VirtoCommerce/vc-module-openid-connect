@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -79,15 +80,7 @@ public class Module : IModule, IHasConfiguration
                     };
 
                     openIdConnectOptions.Events.OnRedirectToIdentityProviderForSignOut = context =>
-                    {
-                        if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress) &&
-                            !string.IsNullOrEmpty(options.EndSessionEndpoint))
-                        {
-                            context.ProtocolMessage.IssuerAddress = options.EndSessionEndpoint;
-                        }
-
-                        return Task.CompletedTask;
-                    };
+                        OnRedirectToIdentityProviderForSignOut(context, options.SignOutFromProvider, options.EndSessionEndpoint);
 
                     openIdConnectOptions.Events.OnAccessDenied = context =>
                     {
@@ -110,6 +103,24 @@ public class Module : IModule, IHasConfiguration
                 LogoUrl = options.LogoUrl,
             });
         }
+    }
+
+    private static Task OnRedirectToIdentityProviderForSignOut(RedirectContext context, bool signOutFromProvider, string endSessionEndpoint)
+    {
+        if (!signOutFromProvider)
+        {
+            // The platform has already removed its own cookies (SignInManager.SignOutAsync),
+            // so just go back to the application instead of calling the provider.
+            var redirectUri = context.Properties?.RedirectUri;
+            context.Response.Redirect(string.IsNullOrEmpty(redirectUri) ? "/" : redirectUri);
+            context.HandleResponse();
+        }
+        else if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress) && !string.IsNullOrEmpty(endSessionEndpoint))
+        {
+            context.ProtocolMessage.IssuerAddress = endSessionEndpoint;
+        }
+
+        return Task.CompletedTask;
     }
 
     public void PostInitialize(IApplicationBuilder appBuilder)

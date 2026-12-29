@@ -31,6 +31,9 @@ The module configuration for OpenID Connect (OIDC) authentication is defined in 
 * `GetClaimsFromUserInfoEndpoint`: A boolean value indicating whether to retrieve additional claims from the user info endpoint.
 * `CallbackPath`: The path to which the OIDC provider will redirect after authentication. Default value is `"/signin-oidc"`.
 * `SignedOutCallbackPath`: The path to which the OIDC provider will redirect after signing out. Default value is `"/signout-callback-oidc"`.
+* `SignOutFromProvider`: A boolean value indicating whether signing out of Virto Commerce also ends the user's session at the OIDC provider. Default value is `false`.
+* `EndSessionEndpoint`: The sign-out URL for a provider that does not publish `end_session_endpoint`. Used only when `SignOutFromProvider` is `true`. For Google, `https://accounts.google.com/Logout` signs the browser out of **all** Google accounts.
+* `Prompt`: The `prompt` parameter of the sign-in request. By default, it is not sent. Because the user stays signed in to the provider after signing out of Virto Commerce, set it to `"select_account"` if the provider supports this value, so nobody can silently sign in with the previous user's account.
 
 The list of other parameters can be found in the [OpenIdConnectOptions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.builder.openidconnectoptions?view=aspnetcore-1.1&viewFallbackFrom=aspnetcore-8.0) documentation.
 
@@ -65,8 +68,8 @@ The list of other parameters can be found in the [OpenIdConnectOptions](https://
     "ClientId": "your-client-id",
     "ClientSecret": "your-client-secret",
     "UserNameClaimType": "email",
-    "EndSessionEndpoint": "https://accounts.google.com/Logout"
-}
+    "Prompt": "select_account"
+  }
 ```
 
 ### Example settings for Microsoft
@@ -77,7 +80,8 @@ The list of other parameters can be found in the [OpenIdConnectOptions](https://
     "AuthenticationCaption": "Microsoft",
     "Authority": "https://login.microsoftonline.com/your-tenant-id/v2.0",
     "ClientId": "your-application-id",
-    "UserNameClaimType": "preferred_username"
+    "UserNameClaimType": "preferred_username",
+    "Prompt": "select_account"
   }
 ```
 
@@ -107,7 +111,7 @@ The list of other parameters can be found in the [OpenIdConnectOptions](https://
       "UserNameClaimType": "email",
       "CallbackPath": "/signin-google",
       "SignedOutCallbackPath": "/signout-google",
-      "EndSessionEndpoint": "https://accounts.google.com/Logout"
+      "Prompt": "select_account"
     },
     {
       "Enabled": true,
@@ -117,7 +121,8 @@ The list of other parameters can be found in the [OpenIdConnectOptions](https://
       "ClientId": "your-application-id",
       "UserNameClaimType": "preferred_username",
       "CallbackPath": "/signin-microsoft",
-      "SignedOutCallbackPath": "/signout-microsoft"
+      "SignedOutCallbackPath": "/signout-microsoft",
+      "Prompt": "select_account"
     }
   ]
 ```

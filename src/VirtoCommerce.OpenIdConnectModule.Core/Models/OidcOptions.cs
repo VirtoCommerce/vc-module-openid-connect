@@ -57,5 +57,14 @@ public class OidcOptions
     /// </summary>
     public string LogoUrl { get; set; } = "Modules/$(VirtoCommerce.OpenIdConnectModule)/Content/openid-icon.webp";
 
+    /// <summary>
+    /// Sign-out URL for providers that do not publish end_session_endpoint. Used only when SignOutFromProvider is true.
+    /// </summary>
     public string EndSessionEndpoint { get; set; }
+
+    /// <summary>
+    /// When true, signing out of Virto Commerce also signs the user out of the OpenID Connect provider.
+    /// By default, only the Virto Commerce session is ended.
+    /// </summary>
+    public bool SignOutFromProvider { get; set; }
 }

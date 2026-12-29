@@ -32,7 +32,7 @@ The module configuration for OpenID Connect (OIDC) authentication is defined in 
 * `CallbackPath`: The path to which the OIDC provider will redirect after authentication. Default value is `"/signin-oidc"`.
 * `SignedOutCallbackPath`: The path to which the OIDC provider will redirect after signing out. Default value is `"/signout-callback-oidc"`.
 * `SignOutFromProvider`: A boolean value indicating whether signing out of Virto Commerce also ends the user's session at the OIDC provider. Default value is `false`.
-* `EndSessionEndpoint`: The sign-out URL for a provider that does not publish `end_session_endpoint`. Used only when `SignOutFromProvider` is `true`. For Google, `https://accounts.google.com/Logout` signs the browser out of **all** Google accounts.
+* `EndSessionEndpoint`: The sign-out URL for a provider that does not publish `end_session_endpoint`. Used only when `SignOutFromProvider` is `true`, and required in this case: without it, sign-out fails. For Google, set it to `https://accounts.google.com/Logout`, which signs the browser out of **all** Google accounts.
 * `Prompt`: The `prompt` parameter of the sign-in request. By default, it is not sent. If the provider supports these values, set it to `"select_account"` to show the account picker, or to `"login"` to ask the user to sign in again. With `"select_account"`, the provider does not ask for a password if the user is still signed in to it.
 
 The list of other parameters can be found in the [OpenIdConnectOptions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.builder.openidconnectoptions?view=aspnetcore-1.1&viewFallbackFrom=aspnetcore-8.0) documentation.

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +52,7 @@ public class Module : IModule, IHasConfiguration
         if (options.Enabled)
         {
             var authBuilder = new AuthenticationBuilder(serviceCollection);
+            var localSignOutScheme = $"{options.AuthenticationType}.LocalSignOut";
 
             authBuilder.AddOpenIdConnect(options.AuthenticationType, options.AuthenticationCaption,
                 openIdConnectOptions =>
@@ -79,15 +81,14 @@ public class Module : IModule, IHasConfiguration
                     };
 
                     openIdConnectOptions.Events.OnRedirectToIdentityProviderForSignOut = context =>
-                    {
-                        if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress) &&
-                            !string.IsNullOrEmpty(options.EndSessionEndpoint))
-                        {
-                            context.ProtocolMessage.IssuerAddress = options.EndSessionEndpoint;
-                        }
+                        OnRedirectToIdentityProviderForSignOut(context, options.EndSessionEndpoint);
 
-                        return Task.CompletedTask;
-                    };
+                    if (!options.SignOutFromProvider)
+                    {
+                        // OpenIdConnectHandler requests the provider's metadata before it raises the sign-out event,
+                        // so sign-out would fail when the provider is unavailable.
+                        openIdConnectOptions.ForwardSignOut ??= localSignOutScheme;
+                    }
 
                     openIdConnectOptions.Events.OnAccessDenied = context =>
                     {
@@ -103,6 +104,9 @@ public class Module : IModule, IHasConfiguration
                     };
                 });
 
+            authBuilder.AddScheme<LocalSignOutOptions, LocalSignOutHandler>(localSignOutScheme,
+                localSignOutOptions => localSignOutOptions.SignedOutRedirectUri = oidcSection.GetValue(nameof(OpenIdConnectOptions.SignedOutRedirectUri), "/"));
+
             serviceCollection.AddSingleton(new ExternalSignInProviderConfiguration
             {
                 AuthenticationType = options.AuthenticationType,
@@ -110,6 +114,16 @@ public class Module : IModule, IHasConfiguration
                 LogoUrl = options.LogoUrl,
             });
         }
+    }
+
+    private static Task OnRedirectToIdentityProviderForSignOut(RedirectContext context, string endSessionEndpoint)
+    {
+        if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress) && !string.IsNullOrEmpty(endSessionEndpoint))
+        {
+            context.ProtocolMessage.IssuerAddress = endSessionEndpoint;
+        }
+
+        return Task.CompletedTask;
     }
 
     public void PostInitialize(IApplicationBuilder appBuilder)
